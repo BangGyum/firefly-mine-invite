@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>반딧불 광산 · 방 입장</title>
+<style>
+  :root { color-scheme: dark; font: 100%/1.65 system-ui, sans-serif; background: #121a1a; color: #edf2e5 }
+  body { min-height: 100svh; display: grid; place-items: center; margin: 0 }
+  main { width: min(26rem, 85vw); border-top: .2rem solid #cbe575; padding: 1.5rem 0 }
+  h1 { margin: 0; font-size: clamp(2rem, 8vw, 3rem) }
+  p { color: #cad0c3 }
+</style>
+<main>
+  <h1>반딧불 광산</h1>
+  <p id="status" role="status">열려 있는 방을 찾고 있어요…</p>
+  <noscript>방에 입장하려면 브라우저에서 JavaScript를 켜 주세요.</noscript>
+</main>
+<script type="module">
+  const status = document.getElementById('status');
+  function roomIsOnline(url) {
+    return new Promise(resolve => {
+      const icon = new Image();
+      const timeout = setTimeout(() => resolve(false), 6000);
+      icon.onload = icon.onerror = event => {
+        clearTimeout(timeout);
+        resolve(event.type === 'load');
+      };
+      icon.src = url + '/index.icon.png?t=' + Date.now();
+    });
+  }
+  async function join() {
+    try {
+      const response = await fetch('./room.json?t=' + Date.now(), {
+        cache: 'no-store', signal: AbortSignal.timeout(8000),
+      });
+      if (!response.ok) throw new Error();
+      const { url } = await response.json();
+      if (typeof url === 'string' && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(url) && await roomIsOnline(url)) {
+        location.replace(url + '/#join');
+        return;
+      }
+      status.textContent = '방이 열리기를 기다리고 있어요. 서버가 준비되면 자동으로 입장합니다.';
+    } catch {
+      status.textContent = '방 주소를 확인하지 못했어요. 잠시 후 다시 연결합니다.';
+    }
+    setTimeout(join, 12000);
+  }
+  join();
+</script>
+</html>
